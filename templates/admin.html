@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    h1, h2, h3 {
+      color: #ffb6c1;
+      text-align: center;
+      margin-top: 20px;
+      margin-bottom: 1.5rem;
+    }
+    nav.admin-nav {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin: 30px 0;
+      flex-wrap: wrap;
+    }
+    nav.admin-nav a {
+      text-decoration: none;
+      padding: 10px 20px;
+      background-color: #87ceeb;
+      color: black;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: bold;
+      transition: 0.3s ease;
+    }
+    nav.admin-nav a:hover {
+      background-color: #76bddc;
+      box-shadow: 0 0 12px #87ceeb;
+    }
+    .content {
+      margin: 20px auto;
+      padding: 1rem;
+      max-width: 1200px;
+      background-color: rgba(0, 0, 0, 0.5);
+      border-radius: 12px;
+      color: #fff;
+    }
+    form {
+      margin-bottom: 20px;
+      background-color: rgba(26, 26, 26, 0.8);
+      padding: 1.5rem;
+      border-radius: 8px;
+    }
+    label {
+      display: block;
+      color: #fff;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+    input[type="text"],
+    input[type="number"],
+    input[type="tel"],
+    input[type="email"],
+    input[type="password"],
+    input[type="datetime-local"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 0.75rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      background-color: #333;
+      color: #fff;
+      outline: none;
+      box-sizing: border-box;
+      margin-bottom: 1rem;
+    }
+    input[type="checkbox"] {
+      margin-right: 10px;
+      vertical-align: middle;
+    }
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    input[type="tel"]:focus,
+    textarea:focus,
+    select:focus {
+      border: 1px solid #87ceeb;
+      box-shadow: 0 0 8px #87ceeb;
+    }
+    button,
+    .btn {
+      background-color: #87ceeb;
+      color: black;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: bold;
+      transition: 0.3s ease;
+      /* margin-top: 1rem; */
+    }
+    button:hover,
+    .btn:hover {
+      background-color: #76bddc;
+      box-shadow: 0 0 12px #87ceeb;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      color: #ccc;
+    }
+    table, th, td {
+      border: 1px solid #555;
+    }
+    th, td {
+      padding: 10px;
+      text-align: left;
+    }
+    th {
+      background-color: #333;
+      color: #ffb6c1;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    tr:nth-child(even) {
+      background-color: rgba(255, 255, 255, 0.05);
+    }
+    td span {
+      margin: 0 5px;
+      cursor: pointer;
+    }
+    .popup {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background-color: #222;
+      padding: 20px;
+      border: 1px solid #87ceeb;
+      z-index: 1000;
+      width: 90%;
+      max-width: 600px;
+      border-radius: 10px;
+      box-shadow: 0 0 25px rgba(135, 206, 235, 0.3);
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    .popup form {
+      background-color: transparent;
+      padding: 0;
+      box-shadow: none;
+    }
+    .popup button {
+      margin-right: 10px;
+    }
+    #update-popup {}
+    #update-menu-popup {}
+
+    /* Styles for soft-deleted items */
+    .inactive-row td,
+    .unavailable-row td {
+        color: #888; /* Grey out text */
+        text-decoration: line-through; /* Add strikethrough */
+    }
+    .inactive-row td span,
+    .unavailable-row td span {
+        text-decoration: none; /* Remove strikethrough from icons */
+    }
+
+    /* New style for scrollable table container */
+    .table-responsive-container {
+      max-height: 500px; /* Adjust as needed */
+      overflow-y: auto;
+      overflow-x: auto; /* Added for horizontal scroll if table is wider */
+      margin-bottom: 1.5rem; /* Space below the container */
+      border: 1px solid #444; /* Optional: to delineate the scroll area */
+      border-radius: 8px; /* Match other rounded corners */
+    }
+    /* Ensure table inside the container can expand if needed for horizontal scroll */
+    .table-responsive-container table {
+        min-width: 800px; /* Example: Adjust if your tables have many columns */
+        /* Or use width: max-content; if supported and desired behavior */
+    }
+
+    /* Added from index.html for notification bell */
+    .navbar nav#main-nav {
+      display: flex; 
+      align-items: center; 
+      gap: 10px; 
+    }
+    #notification-bell-container {
+      position: relative; 
+      /* display: flex; Ensure it's a flex item for alignment - REVERTING */
+      /* align-items: center; Align its content (the bell link) vertically - REVERTING */
+    }
+    #notification-bell {
+      color: #ffb6c1; 
+      font-size: 1.5rem; 
+      text-decoration: none;
+      padding: 10px;
+      display: inline-block; 
+    }
+    #notification-bell:hover {
+      color: #87ceeb; 
+    }
+    #notification-count {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: red;
+      color: white;
+      border-radius: 50%;
+      padding: 2px 6px;
+      font-size: 0.8rem;
+      display: none; 
+    }
+    #notification-dropdown {
+          display: none;
+          position: absolute;
+          right: 0;
+          top: 100%;
+          background-color: #333;
+          color: white;
+          border: 1px solid #555;
+          border-radius: 5px;
+          width: 300px;
+          max-height: 350px; /* Fixed height for scrollability */
+          overflow-y: auto; /* Enable scroll if content exceeds max-height */
+          z-index: 1000;
+          padding: 10px;
+          text-align: left;
+    }
+
+    /* Custom class for smaller action buttons within tables */
+    .btn-action {
+      padding: 6px 12px; /* Slightly larger than typical btn-sm for better touch targets */
+      font-size: 0.875rem;
+      margin-right: 5px; /* Space between buttons */
+      margin-bottom: 5px; /* Space if they wrap */
+      line-height: 1.5;
+      display: inline-flex; /* Helps with alignment */
+      align-items: center;
+      justify-content: center;
+    }
+    /* Specific colors for action buttons, can be combined with .btn for base styling */
+    .btn.btn-action.btn-primary-custom {
+      background-color: #007bff; /* Bootstrap primary */
+      color: white;
+    }
+    .btn.btn-action.btn-warning-custom {
+      background-color: #ffc107; /* Bootstrap warning */
+      color: black;
+    }
+    .btn.btn-action.btn-danger-custom {
+      background-color: #dc3545; /* Bootstrap danger */
+      color: white;
+    }
+    .btn.btn-action.btn-success-custom {
+      background-color: #198754; /* Bootstrap success */
+      color: white;
+    }
+    .btn.btn-action.btn-info-custom {
+      background-color: #0dcaf0; /* Bootstrap info */
+      color: black;
+    }
+
+    /* New style for forms that only contain action buttons */
+    form.form-action-button {
+      padding: 0;
+      margin: 0;
+      background-color: transparent;
+      box-shadow: none;
+      border-radius: 0;
+      /* display: inline-block; is usually set inline on the form tag itself */
+    }
+    .cancel-button {
+      margin-top: 0;
+      padding: 5px 10px;
+      font-size: 0.9rem;
+      background-color: #dc3545;
+      color: white;
+      margin-left: 5px;
+      border: none;
+      border-radius: 4px; /* Optional: for better button appearance */
+    }
+    .cancel-button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  
+  <header class="navbar">
+    <div class="logo">
+      <img src="{{ url_for('static', filename='fx.jpg') }}" width="350" height="123">
+    </div>
+    <nav id="main-nav">
+       <button class="hamburger" id="hamburger-button" aria-label="Toggle menu" aria-expanded="false">
+          <span></span>
+          <span></span>
+          <span></span>
+      </button>
+      <ul class="nav-links" id="nav-link-list">
+        <li><a href="{{ url_for('index') }}">View Site</a></li>
+        {% if current_user.is_authenticated %}
+          <li>
+            {# Profile Link for Admin #}
+            <a href="{{ url_for('profile') }}" title="Edit Profile" style="color: #ccc; font-size: 1.5rem; font-weight: normal; margin-right: 15px; text-decoration: none;">
+                Welcome, {{ current_user.name }}
+            </a>
+          </li>
+          <li><a href="{{ url_for('logout') }}">Logout</a></li>
+        {% else %}
+          <li><a href="{{ url_for('login') }}">Login</a></li>
+          <li><a href="{{ url_for('register') }}">Register</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </header>
+
+  <h1>Admin Dashboard</h1>
+
+  <nav class="admin-nav">
+    <a href="{{ url_for('admin', _anchor='manage-restaurants') }}">Manage Restaurants</a>
+    <a href="{{ url_for('admin', _anchor='manage-menus-section') }}">Manage Menus</a>
+    <a href="{{ url_for('admin_list_staff') }}">Manage Staff</a>
+    <a href="{{ url_for('admin_list_suppliers') }}">Manage Suppliers</a>
+    <a href="{{ url_for('admin_list_coupons') }}">Manage Coupons</a>
+    <a href="{{ url_for('admin', _anchor='manage-orders') }}">Manage Orders</a>
+    <a href="{{ url_for('admin', _anchor='track-order') }}">Track Order</a>
+    <a href="{{ url_for('admin', _anchor='manage-reviews') }}">Manage Reviews</a>
+  </nav>
+
+  <div class="content">
+    {# Centered and styled flash messages section #}
+    <div class="row justify-content-center">
+      <div class="col-md-8 col-lg-6"> {# Adjust column width as needed #}
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }} alert-dismissible fade show mt-3 mb-3" role="alert" style="border: 1px solid #ccc; box-shadow: 2px 2px 5px rgba(0,0,0,0.1);">
+                {{ message }}
+                {# Use Bootstrap 5 class for close button if Bootstrap 5 is used, or standard for BS4 #}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+      </div>
+    </div>
+    {# End of flash messages section #}
+
+    {% block admin_content %}
+    <section id="manage-restaurants">
+      <h2>Manage Restaurants</h2>
+      <form id="add-restaurant-form">
+        <label for="name">Restaurant Name:</label>
+        <input type="text" id="name" name="name" required>
+        <label for="address">Restaurant Address:</label>
+        <input type="text" id="address" name="address" required>
+        <label for="phone">Restaurant Phone:</label>
+        <input type="text" id="phone" name="phone" required>
+        <label for="cuisine_type">Cuisine Type:</label>
+        <input type="text" id="cuisine_type" name="cuisine_type" required>
+        <label for="rating">Restaurant Rating:</label>
+        <input type="number" id="rating" name="rating" step="0.1" max="5" min="0" required>
+        <label for="city">City:</label>
+        <input type="text" id="city" name="city" required>
+        <label for="state">State:</label>
+        <input type="text" id="state" name="state" required>
+        <label for="pin_code">Pin Code:</label>
+        <input type="text" id="pin_code" name="pin_code" required>
+        <label for="description">Description:</label>
+        <textarea id="description" name="description" required></textarea>
+        <button type="button" onclick="addRestaurant()">Add Restaurant</button>
+      </form>
+
+      <h3>Existing Restaurants</h3>
+      <div class="table-responsive-container">
+        <table id="restaurants-table">
+          <thead>
+            <tr>
+              <th>Restaurant ID</th>
+              <th>Name</th>
+              <th>Address</th>
+              <th>Phone</th>
+              <th>Cuisine</th>
+              <th>Rating</th>
+              <th>City</th>
+              <th>State</th>
+              <th>Pin</th>
+              <th>Description</th>
+              <th>Actions</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="manage-menus-section">
+        <h2>Manage Menus</h2>
+        
+        <h3>Add Menu Item</h3>
+        <form id="add-menu-form">
+          <label for="restaurant-id">Restaurant ID:</label>
+          <input type="number" id="restaurant-id" name="restaurant-id" required>
+          <label for="item-name">Item Name:</label>
+          <input type="text" id="item-name" name="item-name" required>
+          <label for="menu-description">Description:</label>
+          <textarea id="menu-description" name="menu-description" required></textarea>
+          <label for="price">Price:</label>
+          <input type="number" id="price" name="price" step="0.01" required>
+          <label for="category">Category:</label>
+          <input type="text" id="category" name="category" required>
+          <label for="is-available">Available:</label>
+          <input type="checkbox" id="is-available" name="is-available" checked>
+          <label for="preparation-time">Preparation Time (mins):</label>
+          <input type="number" id="preparation-time" name="preparation-time" required>
+          <button type="button" onclick="addMenuItem()">Add Menu Item</button>
+        </form>
+
+        <h3>Existing Menu Items</h3>
+        <div class="table-responsive-container">
+          <table id="menu-table">
+            <thead>
+              <tr>
+                  <th>Restaurant ID</th>
+                  <th>Item Name</th>
+                  <th>Description</th>
+                  <th>Price</th>
+                  <th>Category</th>
+                  <th>Available</th>
+                  <th>Prep Time</th>
+                  <th>Actions</th>
+                  <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+            </tbody>
+          </table>
+        </div>
+    </section>
+
+    <section id="manage-orders">
+      <h2>Manage Orders</h2>
+      <div class="table-responsive-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Restaurant</th>
+              <th>Status</th>
+              <th>Placed Time</th>
+              <th>Total Price</th>
+              <th>Delivery Address</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+          {# Check if orders list exists and is not empty #}
+          {% if orders and orders|length > 0 %}
+            {% for order in orders %}
+              <tr>
+                <td>{{ order.order_id }}</td>
+                <td>{{ order.customer_name or ('ID: ' + order.customer_id|string) }}</td> {# Display name or ID #}
+                <td>{{ order.restaurant_name or ('ID: ' + order.restaurant_id|string) }}</td> {# Display name or ID #}
+                <td>{{ order.order_status }}</td>
+                <td>{{ order.order_placed_time.strftime('%Y-%m-%d %H:%M') if order.order_placed_time else 'N/A' }}</td>
+                <td>
+                  {% if order.applied_coupon_id and order.discount_amount > 0 %}
+                    <span style="text-decoration: line-through;">₹{{ "%.2f"|format(order.total_price) }}</span><br>
+                    <span style="color: red;">-₹{{ "%.2f"|format(order.discount_amount) }}</span><br>
+                    <strong>₹{{ "%.2f"|format(order.final_amount) }}</strong>
+                  {% else %}
+                    ₹{{ "%.2f"|format(order.final_amount) }}
+                  {% endif %}
+                </td>
+                <td>{{ order.delivery_address }}</td>
+                <td>
+                  {# Note: The form action /update-order-status still exists #}
+                  {# It might be better to replace this with JS fetch calls later #}
+                  {# Add fragment identifier #manage-orders to the action URL #}
+                  <form action="{{ url_for('update_order_status') }}#manage-orders" method="POST" style="background: none; padding: 0; margin:0; box-shadow: none; display: inline-flex; align-items: center; gap: 5px;">
+                    <input type="hidden" name="order_id" value="{{ order.order_id }}">
+                    <select name="status" style="padding: 5px; margin-bottom: 0;">
+                      <option value="placed" {% if order.order_status == 'placed' %}selected{% endif %}>Placed</option>
+                      <option value="preparing" {% if order.order_status == 'preparing' %}selected{% endif %}>Preparing</option>
+                      <option value="out_for_delivery" {% if order.order_status == 'out_for_delivery' %}selected{% endif %}>Out for Delivery</option>
+                      <option value="delivered" {% if order.order_status == 'delivered' %}selected{% endif %}>Delivered</option>
+                      <option value="cancelled" {% if order.order_status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                    </select>
+                    <button type="submit" style="margin-top: 0; padding: 5px 10px; font-size: 0.9rem;">Update</button>
+                  </form>
+                   {# Add Cancel Button calling JavaScript function #}
+                   <button 
+                      type="button"
+                      class="cancel-button"
+                      onclick="cancelOrder('{{ order.order_id }}', this)" 
+                      {% if order.order_status == 'delivered' or order.order_status == 'cancelled' or order.order_status == 'out_for_delivery' %} disabled {% endif %}
+                      >Cancel
+                   </button>
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+              <tr><td colspan="8">No orders found.</td></tr>
+          {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="track-order">
+      <h2>Track Specific Order</h2>
+       <!-- Flash Messages for tracking -->
+        <div class="flash-messages" style="padding-bottom: 1rem;">
+          {% with messages = get_flashed_messages(with_categories=true, category_filter=['warning','danger']) %} {# Filter for track errors #}
+            {% if messages %}
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }}" style="padding: 10px; border-radius: 5px; margin-bottom: 10px; background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;">{{ message }}</div>
+              {% endfor %}
+            {% endif %}
+          {% endwith %}
+        </div>
+      {# Form now POSTs to /admin which handles it, add fragment #}
+      <form action="{{ url_for('admin') }}#track-order" method="POST">
+        <label for="track_order_id">Enter Order ID:</label>
+        <input type="text" id="track_order_id" name="order_id" required>
+        <button type="submit">Track</button>
+      </form>
+      
+      {# Display tracked order details if found #}
+      {% if tracked_order %}
+        <h3>Order Details for ID: {{ tracked_order.order_id }}</h3>
+        <div style="background-color: rgba(255,255,255,0.1); padding: 15px; border-radius: 8px;">
+            <p><strong>Customer:</strong> {{ tracked_order.customer_name or tracked_order.customer_id }}</p>
+            <p><strong>Restaurant:</strong> {{ tracked_order.restaurant_name or tracked_order.restaurant_id }}</p>
+            <p><strong>Status:</strong> {{ tracked_order.order_status }}</p>
+            <p><strong>Total Price:</strong> ₹{{ "%.2f"|format(tracked_order.total_price) }}</p>
+            <p><strong>Address:</strong> {{ tracked_order.delivery_address }}</p>
+            <p><strong>Placed Time:</strong> {{ tracked_order.order_placed_time.strftime('%Y-%m-%d %H:%M:%S') if tracked_order.order_placed_time else 'N/A' }}</p>
+            {# Add more details like items if needed - requires modifying /admin fetch logic #}
+        </div>
+      {% elif request.method == 'POST' and not tracked_order %}
+          {# Display this only if a POST happened and order wasn't found (and no other flash error was set) #}
+          {% if not get_flashed_messages(category_filter=['warning', 'danger']) %}
+             <p style="color: yellow; margin-top: 1rem;">Order ID submitted, but not found in the database.</p>
+          {% endif %}
+      {% endif %}
+    </section>
+
+    {# --- Manage Reviews Section --- #}
+    <section id="manage-reviews">
+      <h2>Manage Reviews</h2>
+      <div class="table-responsive-container">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Customer</th>
+              <th>Restaurant</th>
+              <th>Rating</th>
+              <th>Comment</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="reviews-table-body"> {# Added ID for JS targeting #}
+          {# Check if reviews list exists and is not empty #}
+          {% if reviews and reviews|length > 0 %}
+            {% for review in reviews %}
+              <tr id="review-row-{{ review.review_id }}"> {# Added ID for easier row removal #}
+                <td>{{ review.review_id }}</td>
+                <td>{{ review.customer_name or 'N/A' }}</td>
+                <td>{{ review.restaurant_name or 'N/A' }}</td>
+                <td>{{ review.rating }}★</td>
+                <td>{{ review.comment }}</td>
+                <td>
+                  {# Store data in data-* attributes #}
+                  <span 
+                      class="edit-review-btn" {# Added class for potential styling/selection #}
+                      data-review-id="{{ review.review_id }}"
+                      data-customer-name="{{ review.customer_name | e }}" {# Use Jinja's escape filter 'e' #}
+                      data-restaurant-name="{{ review.restaurant_name | e }}"
+                      data-rating="{{ review.rating }}"
+                      data-comment="{{ review.comment | e }}"
+                      onclick="openUpdateReviewPopup(this)" {# Pass the element itself #}
+                      style="cursor: pointer; margin-right: 10px;" 
+                      title="Edit Comment">✏️</span>
+                  <span onclick="deleteReview('{{ review.review_id }}')" style="cursor: pointer;" title="Delete Review">🗑️</span>
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+              <tr><td colspan="6">No reviews found.</td></tr>
+          {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {# --- End Manage Reviews Section --- #}
+    {% endblock admin_content %}
+  </div>
+
+  <div id="update-popup" class="popup">
+    <h2>Update Restaurant</h2>
+    <form id="update-restaurant-form">
+      <input type="hidden" id="update-restaurant-id">
+      <label for="update-name">Restaurant Name:</label>
+      <input type="text" id="update-name" required>
+      <label for="update-address">Restaurant Address:</label>
+      <input type="text" id="update-address" required>
+      <label for="update-phone">Restaurant Phone:</label>
+      <input type="text" id="update-phone" required>
+      <label for="update-cuisine_type">Cuisine Type:</label>
+      <input type="text" id="update-cuisine_type" required>
+      <label for="update-rating">Restaurant Rating:</label>
+      <input type="number" id="update-rating" step="0.1" max="5" min="0" required>
+      <label for="update-city">City:</label>
+      <input type="text" id="update-city" required>
+      <label for="update-state">State:</label>
+      <input type="text" id="update-state" required>
+      <label for="update-pin_code">Pin Code:</label>
+      <input type="text" id="update-pin_code" required>
+      <label for="update-description">Description:</label>
+      <textarea id="update-description" required></textarea>
+      <button type="button" onclick="updateRestaurant()">Save Changes</button>
+      <button type="button" onclick="closeUpdatePopup()" class="btn-secondary">Cancel</button>
+    </form>
+  </div>
+
+  <div id="update-menu-popup" class="popup">
+    <h2>Update Menu Item</h2>
+    <form id="update-menu-form">
+      <input type="hidden" id="update-menu-id">
+       <label for="update-item-name">Item Name:</label>
+      <input type="text" id="update-item-name" required>
+      <label for="update-menu-description">Description:</label>
+      <textarea id="update-menu-description" required></textarea>
+      <label for="update-price">Price:</label>
+      <input type="number" id="update-price" step="0.01" required>
+      <label for="update-category">Category:</label>
+      <input type="text" id="update-category" required>
+      <label for="update-is-available">Available:</label>
+      <input type="checkbox" id="update-is-available"> <br>
+      <label for="update-preparation-time">Preparation Time (mins):</label>
+      <input type="number" id="update-preparation-time" required>
+      <button type="button" onclick="updateMenu()">Save Changes</button>
+      <button type="button" onclick="closeUpdateMenuPopup()" class="btn-secondary">Cancel</button>
+    </form>
+  </div>
+
+  {# --- Update Review Popup --- #}
+  <div id="update-review-popup" class="popup">
+    <h2>Update Review Comment</h2>
+    <form id="update-review-form">
+      <input type="hidden" id="update-review-id">
+      <p><strong>Review ID:</strong> <span id="popup-review-id"></span></p>
+      <p><strong>Customer:</strong> <span id="popup-review-customer"></span></p>
+      <p><strong>Restaurant:</strong> <span id="popup-review-restaurant"></span></p>
+      <p><strong>Rating:</strong> <span id="popup-review-rating"></span>★</p>
+      <label for="update-review-comment">Comment:</label>
+      <textarea id="update-review-comment" required></textarea>
+      <button type="button" onclick="updateReview()">Save Changes</button>
+      <button type="button" onclick="closeUpdateReviewPopup()" class="btn-secondary">Cancel</button>
+    </form>
+  </div>
+  {# --- End Update Review Popup --- #}
+
+  <script>
+    function loadRestaurants() {
+        fetch('/getRestaurant')
+          .then(response => response.json())
+          .then(data => {
+            console.log("Fetched restaurant data:", data);
+            const tableBody = document.querySelector('#restaurants-table tbody');
+            tableBody.innerHTML = '';
+            if (!data || data.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="11">No restaurants found.</td></tr>';
+                return;
+            }
+            data.forEach(restaurant => {
+              const row = tableBody.insertRow();
+              
+              // Apply style if inactive
+              if (!restaurant.is_active) {
+                  row.classList.add('inactive-row');
+              }
+              
+              row.insertCell().textContent = restaurant.restaurant_id;
+              row.insertCell().textContent = restaurant.name;
+              row.insertCell().textContent = restaurant.address;
+              row.insertCell().textContent = restaurant.phone;
+              row.insertCell().textContent = restaurant.cuisine_type;
+              row.insertCell().textContent = restaurant.rating;
+              row.insertCell().textContent = restaurant.city;
+              row.insertCell().textContent = restaurant.state;
+              row.insertCell().textContent = restaurant.Pin_code;
+              row.insertCell().textContent = restaurant.description;
+              
+              const actionsCell = row.insertCell();
+              const updateIcon = document.createElement('span');
+              updateIcon.textContent = '✏️';
+              updateIcon.style.cursor = restaurant.is_active ? 'pointer' : 'not-allowed'; // Cursor based on status
+              updateIcon.style.opacity = restaurant.is_active ? 1 : 0.5; // Opacity based on status
+              updateIcon.title = restaurant.is_active ? 'Edit Restaurant' : 'Cannot edit inactive restaurant';
+              updateIcon.onclick = () => {
+                  if (restaurant.is_active) openUpdatePopup(restaurant);
+              };
+              actionsCell.appendChild(updateIcon);
+
+              const deleteIcon = document.createElement('span');
+              deleteIcon.textContent = '🗑️';
+              deleteIcon.style.cursor = restaurant.is_active ? 'pointer' : 'not-allowed'; // Cursor based on status
+              deleteIcon.style.opacity = restaurant.is_active ? 1 : 0.5; // Opacity based on status
+              deleteIcon.title = restaurant.is_active ? 'Mark as Inactive' : 'Already Inactive';
+              deleteIcon.onclick = () => {
+                  if (restaurant.is_active) deleteRestaurant(restaurant.restaurant_id);
+              };
+              actionsCell.appendChild(deleteIcon);
+
+              // Add Status Cell
+              const statusCell = row.insertCell();
+              statusCell.textContent = restaurant.is_active ? 'Active' : 'Inactive';
+              statusCell.style.fontWeight = 'bold';
+              statusCell.style.color = restaurant.is_active ? '#90EE90' : '#FF7F7F'; // Light Green / Light Red
+            });
+          })
+          .catch(error => {
+            console.error('Error fetching restaurant data:', error);
+            alert('Failed to load restaurant data.');
+             const tableBody = document.querySelector('#restaurants-table tbody');
+             tableBody.innerHTML = '<tr><td colspan="11">Error loading data.</td></tr>';
+          });
+    }
+
+    function addRestaurant() {
+      const formData = {
+        name: document.getElementById('name').value,
+        address: document.getElementById('address').value,
+        phone: document.getElementById('phone').value,
+        cuisine_type: document.getElementById('cuisine_type').value,
+        rating: document.getElementById('rating').value,
+        city: document.getElementById('city').value,
+        state: document.getElementById('state').value,
+        pin_code: document.getElementById('pin_code').value,
+        description: document.getElementById('description').value
+      };
+      
+      if (!formData.name || !formData.address) {
+          alert('Restaurant Name and Address are required.');
+          return;
+      }
+
+      fetch('/addRestaurant', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(formData)
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.message) {
+          alert(data.message);
+          document.getElementById('add-restaurant-form').reset();
+          loadRestaurants();
+        } else {
+          alert('Error: ' + (data.error || 'Unknown error'));
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        alert('Failed to add restaurant.');
+      });
+    }
+
+    function openUpdatePopup(restaurant) {
+      const popup = document.getElementById('update-popup');
+      document.getElementById('update-restaurant-id').value = restaurant.restaurant_id;
+      document.getElementById('update-name').value = restaurant.name;
+      document.getElementById('update-address').value = restaurant.address;
+      document.getElementById('update-phone').value = restaurant.phone;
+      document.getElementById('update-cuisine_type').value = restaurant.cuisine_type;
+      document.getElementById('update-rating').value = restaurant.rating;
+      document.getElementById('update-city').value = restaurant.city;
+      document.getElementById('update-state').value = restaurant.state;
+      document.getElementById('update-pin_code').value = restaurant.Pin_code;
+      document.getElementById('update-description').value = restaurant.description;
+      popup.style.display = 'block';
+    }
+
+    function closeUpdatePopup() {
+      document.getElementById('update-popup').style.display = 'none';
+    }
+
+    function updateRestaurant() {
+      const formData = {
+        restaurant_id: document.getElementById('update-restaurant-id').value,
+        name: document.getElementById('update-name').value,
+        address: document.getElementById('update-address').value,
+        phone: document.getElementById('update-phone').value,
+        cuisine_type: document.getElementById('update-cuisine_type').value,
+        rating: document.getElementById('update-rating').value,
+        city: document.getElementById('update-city').value,
+        state: document.getElementById('update-state').value,
+        pin_code: document.getElementById('update-pin_code').value,
+        description: document.getElementById('update-description').value
+      };
+
+      fetch('/updateRestaurant', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(formData)
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.message) {
+          alert(data.message);
+          closeUpdatePopup();
+          loadRestaurants();
+        } else {
+          alert('Error: ' + (data.error || 'Unknown error'));
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        alert('Failed to update restaurant.');
+      });
+    }
+
+    function deleteRestaurant(restaurant_id) {
+      if (confirm('Are you sure you want to delete this restaurant? This may also affect related menus and orders.')) {
+        fetch('/deleteRestaurant', {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ restaurant_id })
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.message) {
+            alert(data.message);
+            loadRestaurants();
+          } else {
+            alert('Error: ' + (data.error || 'Unknown error'));
+          }
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          alert('Failed to delete restaurant.');
+        });
+      }
+    }
+
+    function loadMenus() {
+        fetch('/getMenuDetails')
+            .then(response => response.json())
+            .then(data => {
+                const menuTableBody = document.querySelector('#menu-table tbody');
+                menuTableBody.innerHTML = '';
+                if (!data || data.length === 0) {
+                    menuTableBody.innerHTML = '<tr><td colspan="9">No menu items found.</td></tr>';
+                    return;
+                }
+                data.forEach(menu => {
+                    const row = menuTableBody.insertRow();
+                    
+                    // Apply style if unavailable
+                    if (!menu.is_available) {
+                        row.classList.add('unavailable-row');
+                    }
+                    
+                    row.insertCell().textContent = menu.restaurant_id;
+                    row.insertCell().textContent = menu.item_name;
+                    row.insertCell().textContent = menu.description;
+                    row.insertCell().textContent = `₹${menu.price}`;
+                    row.insertCell().textContent = menu.category;
+                    row.insertCell().textContent = menu.is_available ? 'Yes' : 'No';
+                    row.insertCell().textContent = menu.preparation_time;
+
+                    const actionsCell = row.insertCell();
+                    const updateIcon = document.createElement('span');
+                    updateIcon.textContent = '✏️';
+                    updateIcon.style.cursor = menu.is_available ? 'pointer' : 'not-allowed';
+                    updateIcon.style.opacity = menu.is_available ? 1 : 0.5;
+                    updateIcon.title = menu.is_available ? 'Edit Menu Item' : 'Cannot edit unavailable item';
+                    updateIcon.onclick = () => {
+                        if (menu.is_available) openUpdateMenuPopup(menu);
+                    };
+                    actionsCell.appendChild(updateIcon);
+
+                    const deleteIcon = document.createElement('span');
+                    deleteIcon.textContent = '🗑️';
+                    deleteIcon.style.cursor = menu.is_available ? 'pointer' : 'not-allowed';
+                    deleteIcon.style.opacity = menu.is_available ? 1 : 0.5;
+                    deleteIcon.title = menu.is_available ? 'Mark as Unavailable' : 'Already Unavailable';
+                    deleteIcon.onclick = () => {
+                        if (menu.is_available) deleteMenu(menu.menu_id);
+                    };
+                    actionsCell.appendChild(deleteIcon);
+
+                    // Add Status Cell
+                    const statusCell = row.insertCell();
+                    statusCell.textContent = menu.is_available ? 'Available' : 'Unavailable';
+                    statusCell.style.fontWeight = 'bold';
+                    statusCell.style.color = menu.is_available ? '#90EE90' : '#FF7F7F';
+                });
+            })
+            .catch(error => {
+                console.error('Error fetching menu details:', error);
+                alert('Failed to load menu details.');
+                 const menuTableBody = document.querySelector('#menu-table tbody');
+                menuTableBody.innerHTML = '<tr><td colspan="9">Error loading data.</td></tr>';
+            });
+    }
+
+    function addMenuItem() {
+      const restaurantId = document.getElementById('restaurant-id').value;
+      const formData = {
+        item_name: document.getElementById('item-name').value,
+        description: document.getElementById('menu-description').value,
+        price: document.getElementById('price').value,
+        category: document.getElementById('category').value,
+        is_available: document.getElementById('is-available').checked,
+        preparation_time: document.getElementById('preparation-time').value
+      };
+      
+      if (!restaurantId || !formData.item_name || !formData.price || !formData.category) {
+           alert('Restaurant ID, Item Name, Price, and Category are required.');
+          return;
+      }
+
+      fetch('/admin/restaurant/' + restaurantId + '/menu/add', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(formData)
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.message) {
+          alert(data.message);
+          document.getElementById('add-menu-form').reset();
+          loadMenus();
+        } else {
+          alert('Error: ' + (data.error || 'Failed to add item'));
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        alert('Failed to add menu item.');
+      });
+    }
+
+    function openUpdateMenuPopup(menu) {
+      const popup = document.getElementById('update-menu-popup');
+      document.getElementById('update-menu-id').value = menu.menu_id;
+      document.getElementById('update-item-name').value = menu.item_name;
+      document.getElementById('update-menu-description').value = menu.description;
+      document.getElementById('update-price').value = menu.price;
+      document.getElementById('update-category').value = menu.category;
+      document.getElementById('update-is-available').checked = menu.is_available;
+      document.getElementById('update-preparation-time').value = menu.preparation_time;
+      popup.style.display = 'block';
+    }
+
+    function closeUpdateMenuPopup() {
+      document.getElementById('update-menu-popup').style.display = 'none';
+    }
+
+    function updateMenu() {
+      const formData = {
+        menu_id: document.getElementById('update-menu-id').value,
+        item_name: document.getElementById('update-item-name').value,
+        description: document.getElementById('update-menu-description').value,
+        price: document.getElementById('update-price').value,
+        category: document.getElementById('update-category').value,
+        is_available: document.getElementById('update-is-available').checked,
+        preparation_time: document.getElementById('update-preparation-time').value
+      };
+
+      fetch('/updateMenu', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(formData)
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.message) {
+          alert(data.message);
+          closeUpdateMenuPopup();
+          loadMenus();
+        } else {
+          alert('Error: ' + (data.error || 'Unknown error'));
+        }
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        alert('Failed to update menu item.');
+      });
+    }
+
+    function deleteMenu(menu_id) {
+      if (confirm('Are you sure you want to delete this menu item?')) {
+        fetch('/deleteMenu', {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ menu_id })
+        })
+        .then(response => response.json())
+        .then(data => {
+          if (data.message) {
+            alert(data.message);
+            loadMenus();
+          } else {
+            alert('Error: ' + (data.error || 'Unknown error'));
+          }
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          alert('Failed to delete menu item.');
+        });
+      }
+    }
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        // Only load dashboard-specific data if the main dashboard sections are likely visible.
+        // We can check for the existence of one of the main section containers.
+        if (document.getElementById('manage-restaurants')) {
+            loadRestaurants();
+            loadMenus();
+            // Any other JS initializations specific to the main admin dashboard widgets 
+            // (like populating orders table if it's done via JS, etc.) should also go here.
+        }
+        // The JavaScript for popups (openUpdatePopup, etc.) can remain global as they are 
+        // triggered by elements that might exist on sub-pages if we add such buttons there,
+        // or they simply won't be called if their trigger elements aren't present.
+    });
+
+    // Function to handle order cancellation
+    async function cancelOrder(orderId, buttonElement) {
+        if (!confirm(`Are you sure you want to cancel Order ID: ${orderId}? This action cannot be undone.`)) {
+            return;
+        }
+
+        // Disable button immediately to prevent multiple clicks
+        if (buttonElement) buttonElement.disabled = true;
+        
+        try {
+            const response = await fetch(`/api/admin/order/${orderId}`, {
+                method: 'DELETE',
+                headers: {
+                    // Add CSRF token header if needed
+                    'Content-Type': 'application/json' 
+                }
+            });
+            
+            const result = await response.json();
+
+            if (response.ok) {
+                alert(result.message || `Order ${orderId} cancelled.`);
+                // Refresh the page or update the specific row status dynamically
+                location.reload(); // Simple refresh for now
+            } else {
+                 alert(`Error: ${result.error || 'Could not cancel order.'}`);
+                 if (buttonElement) buttonElement.disabled = false; // Re-enable on error
+            }
+
+        } catch (error) {
+            console.error('Error cancelling order:', error);
+            alert('An unexpected error occurred while trying to cancel the order.');
+            if (buttonElement) buttonElement.disabled = false; // Re-enable on error
+        }
+    }
+
+    // --- Review Management JS ---
+    // Updated function signature to accept the clicked element
+    function openUpdateReviewPopup(element) {
+        const popup = document.getElementById('update-review-popup');
+        // Retrieve data from the element's data-* attributes
+        const reviewId = element.dataset.reviewId;
+        const customerName = element.dataset.customerName || 'N/A';
+        const restaurantName = element.dataset.restaurantName || 'N/A';
+        const rating = element.dataset.rating;
+        const comment = element.dataset.comment;
+        
+        document.getElementById('update-review-id').value = reviewId;
+        document.getElementById('popup-review-id').textContent = reviewId;
+        document.getElementById('popup-review-customer').textContent = customerName;
+        document.getElementById('popup-review-restaurant').textContent = restaurantName;
+        document.getElementById('popup-review-rating').textContent = rating;
+        document.getElementById('update-review-comment').value = comment;
+        popup.style.display = 'block';
+    }
+
+    function closeUpdateReviewPopup() {
+        document.getElementById('update-review-popup').style.display = 'none';
+    }
+
+    async function updateReview() {
+        const reviewId = document.getElementById('update-review-id').value;
+        const updatedComment = document.getElementById('update-review-comment').value;
+
+        if (!reviewId || updatedComment.trim() === '') {
+            alert('Comment cannot be empty.');
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/admin/review/${reviewId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    // Add CSRF token header if needed
+                },
+                body: JSON.stringify({ comment: updatedComment })
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                alert(result.message || `Review ${reviewId} updated.`);
+                closeUpdateReviewPopup();
+                // Optionally, update the comment in the table dynamically instead of reloading
+                location.reload(); // Simple reload for now
+            } else {
+                 alert(`Error: ${result.error || 'Could not update review.'}`);
+            }
+        } catch (error) {
+            console.error('Error updating review:', error);
+            alert('An unexpected error occurred while updating the review.');
+        }
+    }
+
+    async function deleteReview(reviewId) {
+        if (!confirm(`Are you sure you want to delete Review ID: ${reviewId}? This cannot be undone.`)) {
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/admin/review/${reviewId}`, {
+                method: 'DELETE',
+                headers: {
+                    // Add CSRF token header if needed
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                alert(result.message || `Review ${reviewId} deleted.`);
+                // Remove the row from the table dynamically
+                const row = document.getElementById(`review-row-${reviewId}`);
+                if (row) {
+                    row.remove();
+                }
+                // Optionally, check if table body is empty and add 'No reviews' message
+                const tableBody = document.getElementById('reviews-table-body');
+                if (tableBody && tableBody.rows.length === 0) {
+                     tableBody.innerHTML = '<tr><td colspan="6">No reviews found.</td></tr>';
+                }
+            } else {
+                 alert(`Error: ${result.error || 'Could not delete review.'}`);
+            }
+        } catch (error) {
+            console.error('Error deleting review:', error);
+            alert('An unexpected error occurred while deleting the review.');
+        }
+    }
+    // --- End Review Management JS ---
+
+  </script>
+  <footer>
+    <p>&copy; 2025 FoodhubXpress. All rights reserved.</p>
+  </footer>
+
+  {# Bootstrap JS Bundle (includes Popper) #}
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
+
+  {# Hamburger Menu Toggle Script - Refined #}
+  <script>
+    const hamburgerButton = document.getElementById('hamburger-button');
+    const navLinks = document.getElementById('nav-link-list');
+    const navElement = document.getElementById('main-nav'); // Get the parent nav element
+    const navLinkItems = navLinks ? navLinks.querySelectorAll('a') : []; // Get all links inside
+
+    function closeMenu() {
+        // Only run if the menu is actually open
+        if (navLinks && hamburgerButton && navLinks.classList.contains('mobile-nav-active')) {
+           console.log('Closing menu...'); // Debugging log
+           navLinks.classList.remove('mobile-nav-active');
+           hamburgerButton.classList.remove('active');
+           hamburgerButton.setAttribute('aria-expanded', 'false');
+        }
+    }
+
+    // Ensure elements exist before adding listeners
+    if (hamburgerButton && navLinks && navElement) {
+
+        // Toggle menu on hamburger click (handles both open and close via icon)
+        hamburgerButton.addEventListener('click', (event) => {
+            console.log('Hamburger clicked'); // Debugging log
+            event.stopPropagation(); // Important: Prevent this click from immediately triggering the document listener below
+            const isActive = navLinks.classList.toggle('mobile-nav-active');
+            hamburgerButton.classList.toggle('active', isActive);
+            hamburgerButton.setAttribute('aria-expanded', isActive);
+            console.log('Menu active state:', isActive); // Debugging log
+        });
+
+        // Close menu when a link inside is clicked
+        navLinkItems.forEach(link => {
+            link.addEventListener('click', (event) => {
+                console.log('Nav link clicked:', event.target.href); // Debugging log
+                closeMenu();
+            });
+        });
+
+        // Close menu if clicking outside the nav container
+        document.addEventListener('click', (event) => {
+            // Check if the menu is open AND if the click was outside the <nav> element
+            if (navLinks.classList.contains('mobile-nav-active') && !navElement.contains(event.target)) {
+                 console.log('Clicked outside nav, closing menu.'); // Debugging log
+                 closeMenu();
+            }
+        });
+    } else {
+        console.error('Hamburger menu elements not found!'); // Error if elements are missing
+    }
+  </script>
+  {% if current_user.is_authenticated %}
+  <script>
+    // Notification script (copied and adapted from index.html)
+    document.addEventListener("DOMContentLoaded", function () {
+      const mainNav = document.getElementById("main-nav");
+      const hamburgerButton = document.getElementById("hamburger-button");
+      
+      if (!mainNav || !hamburgerButton) {
+        console.error("Main nav or hamburger button not found for notifications (admin.html).");
+        return;
+      }
+
+      const notificationBellContainer = document.createElement("div");
+      notificationBellContainer.id = "notification-bell-container";
+
+      const notificationBellLink = document.createElement("a");
+      notificationBellLink.href = "#";
+      notificationBellLink.id = "notification-bell";
+      notificationBellLink.innerHTML = "&#128276;"; 
+
+      const notificationCount = document.createElement("span");
+      notificationCount.id = "notification-count";
+
+      const notificationDropdown = document.createElement("div");
+      notificationDropdown.id = "notification-dropdown";
+      notificationDropdown.innerHTML =
+        '<p style="text-align:center; margin:0;">Loading notifications...</p>';
+
+      notificationBellLink.appendChild(notificationCount);
+      notificationBellContainer.appendChild(notificationBellLink);
+      notificationBellContainer.appendChild(notificationDropdown);
+
+      // Insert the bell container into mainNav, BEFORE the hamburger button
+      mainNav.insertBefore(notificationBellContainer, hamburgerButton);
+      
+      let notificationsData = [];
+      async function fetchNotifications() {
+        try {
+          const response = await fetch(
+            "{{ url_for('api_get_notifications') }}"
+          );
+          if (!response.ok) {
+            console.error("Failed to fetch notifications (admin.html):", response.status);
+            notificationDropdown.innerHTML = '<p style="text-align:center; color:red;">Failed to load.</p>';
+            return;
+          }
+          notificationsData = await response.json();
+          renderNotifications(notificationsData);
+        } catch (error) {
+          console.error("Error fetching notifications (admin.html):", error);
+          notificationDropdown.innerHTML = '<p style="text-align:center; color:red;">Error loading.</p>';
+        }
+      }
+
+      function renderNotifications(notifications) {
+        notificationDropdown.innerHTML = ""; 
+        if (notifications.length === 0) {
+          notificationDropdown.innerHTML = '<p style="text-align:center; margin:10px 0;">No new notifications.</p>';
+          notificationCount.style.display = "none";
+          return;
+        }
+        let unreadCount = 0;
+        notifications.forEach((notif) => {
+          if (!notif.is_read) unreadCount++;
+          const notifDiv = document.createElement("div");
+          notifDiv.style.padding = "8px";
+          notifDiv.style.borderBottom = "1px solid #444";
+          notifDiv.style.fontSize = "0.9rem";
+          if (!notif.is_read) notifDiv.style.fontWeight = "bold";
+          let message = notif.message;
+          if (notif.related_order_id) {
+            message += ` <a href="{{ url_for('trackOrder') }}?orderId=${notif.related_order_id}" style="color: #87ceeb; text-decoration:underline;">View Order</a>`;
+          }
+          notifDiv.innerHTML = message;
+          notifDiv.dataset.id = notif.notification_id;
+          notificationDropdown.appendChild(notifDiv);
+        });
+        if (unreadCount > 0) {
+          notificationCount.textContent = unreadCount;
+          notificationCount.style.display = "block";
+        } else {
+          notificationCount.style.display = "none";
+        }
+      }
+
+      async function markRead(ids) {
+        if (!ids || ids.length === 0) return;
+        try {
+          await fetch("{{ url_for('api_mark_notifications_read') }}", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ids: ids }),
+          });
+          fetchNotifications();
+        } catch (error) {
+          console.error("Error marking notifications as read (admin.html):", error);
+        }
+      }
+
+      notificationBellLink.addEventListener("click", (e) => { 
+        e.preventDefault();
+        const isDropdownVisible = notificationDropdown.style.display === "block";
+        notificationDropdown.style.display = isDropdownVisible ? "none" : "block";
+        if (!isDropdownVisible && notificationDropdown.style.display === 'block' && notificationsData.length > 0) { 
+          const unreadNotifIds = notificationsData.filter((n) => !n.is_read).map((n) => n.notification_id);
+          if (unreadNotifIds.length > 0) setTimeout(() => markRead(unreadNotifIds), 2000); 
+        }
+      });
+
+      document.addEventListener("click", function (event) {
+        if (!notificationBellContainer.contains(event.target)) { 
+          notificationDropdown.style.display = "none";
+        }
+      });
+      fetchNotifications(); 
+      setInterval(fetchNotifications, 60000); 
+    });
+  </script>
+  {% endif %}
+</body>
+</html>

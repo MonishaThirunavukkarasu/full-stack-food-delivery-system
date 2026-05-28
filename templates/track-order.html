@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Track Order - FoodhubXpress</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+
+    <style>
+      /* Add styles from other pages for consistency if needed */
+      /* REMOVED Duplicated Navbar styles */
+      /* REMOVED Duplicated Footer style */
+
+      /* Existing styles specific to track-order page */
+      body {
+        /* Keep body background if desired, or let style.css handle it */
+        font-family: Arial, sans-serif;
+        background: linear-gradient(to right, #2d2a5e, #615c5c);
+        color: white;
+        margin: 0;
+        padding: 0;
+      }
+      .container {
+        max-width: 700px;
+        margin: auto;
+        background-color: rgba(0, 0, 0, 0.5);
+        padding: 2rem;
+        border-radius: 12px;
+      }
+      h2 {
+        text-align: center;
+        color: #ffb6c1;
+      }
+      input[type="text"] {
+        width: 100%;
+        padding: 10px;
+        margin-top: 1rem;
+        margin-bottom: 1rem;
+        border-radius: 5px;
+        border: none;
+      }
+      .btn {
+        background-color: #ff6f61;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        margin-bottom: 1rem;
+        cursor: pointer;
+        border-radius: 5px;
+      }
+      .btn:hover {
+        background-color: #ff4b3f;
+      }
+      ul {
+        list-style: none; /* Changed from padding-left */
+        padding: 0;
+      }
+      li {
+        /* Add margin to list items */
+        margin-bottom: 0.5rem;
+      }
+
+      /* Added from index.html for notification bell */
+      .navbar nav#main-nav {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      #notification-bell-container {
+        position: relative;
+        /* display: flex; Ensure it's a flex item for alignment - REVERTING */
+        /* align-items: center; Align its content (the bell link) vertically - REVERTING */
+      }
+      #notification-bell {
+        color: #ffb6c1;
+        font-size: 1.5rem;
+        text-decoration: none;
+        padding: 10px;
+        text-align: left;
+      }
+      #notification-bell:hover {
+        color: #87ceeb;
+      }
+      #notification-count {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        background: red;
+        color: white;
+        border-radius: 50%;
+        padding: 2px 6px;
+        font-size: 0.8rem;
+        display: none;
+      }
+      #notification-dropdown {
+        display: none;
+        position: absolute;
+        right: 0;
+        top: 100%;
+        background-color: #333;
+        color: white;
+        border: 1px solid #555;
+        border-radius: 5px;
+        width: 300px;
+        max-height: 350px;
+        overflow-y: auto;
+        z-index: 1000;
+        padding: 10px;
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="navbar">
+      <div class="logo">
+        <img
+          src="{{ url_for('static', filename='fx.jpg') }}"
+          width="350"
+          height="123"
+        />
+      </div>
+      <nav id="main-nav">
+        <button
+          class="hamburger"
+          id="hamburger-button"
+          aria-label="Toggle menu"
+          aria-expanded="false"
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+        <ul class="nav-links" id="nav-link-list">
+          <li><a href="{{ url_for('index') }}">Home</a></li>
+          <li><a href="{{ url_for('menu') }}">Menu</a></li>
+          <li><a href="{{ url_for('placeOrder') }}">Order</a></li>
+          <li>
+            <a href="{{ url_for('trackOrder') }}" class="active">Track Order</a>
+          </li>
+          <li><a href="{{ url_for('review') }}">Review</a></li>
+          {% if current_user.is_authenticated %} {% if current_user.is_admin %}
+          <li><a href="{{ url_for('admin') }}">Admin Dashboard</a></li>
+          {% endif %}
+          <li>
+            <a href="{{ url_for('profile') }}" title="Edit Profile"
+              >Welcome, {{ current_user.name }}</a
+            >
+          </li>
+          <li><a href="{{ url_for('logout') }}">Logout</a></li>
+          {% else %}
+          <li><a href="{{ url_for('login') }}">Login</a></li>
+          <li><a href="{{ url_for('register') }}">Register</a></li>
+          {% endif %}
+        </ul>
+      </nav>
+    </header>
+
+    <div class="container">
+      <h2>Track Your Order</h2>
+      <input type="text" id="orderIdInput" placeholder="Enter your Order ID" />
+      <button class="btn" onclick="trackOrder()">Track Order</button>
+      <div id="orderDetails" style="margin-top: 2rem"></div>
+    </div>
+
+    <script>
+      const orderDetailsDiv = document.getElementById("orderDetails");
+      const orderIdInput = document.getElementById("orderIdInput");
+
+      // Function to fetch and display order details from API
+      async function fetchAndDisplayOrder(orderId) {
+        if (!orderId) {
+          orderDetailsDiv.innerHTML = "<p>Please enter an Order ID.</p>";
+          return;
+        }
+
+        orderDetailsDiv.innerHTML = `<p>🔍 Searching for Order ID: ${orderId}...</p>`;
+
+        try {
+          const response = await fetch(`/api/trackOrder/${orderId}`); // Use template literal
+          const data = await response.json();
+
+          if (response.ok) {
+            const itemsList = data.items
+              .map(
+                (item) =>
+                  `<li>${item.itemName} x ${item.quantity} = ₹${(
+                    item.price * item.quantity
+                  ).toFixed(2)}</li>`
+              )
+              .join("");
+
+            // Simple status mapping - can be enhanced
+            let statusMessage = data.status;
+            if (data.status === "placed") statusMessage = "Order Placed ✅";
+            else if (data.status === "preparing")
+              statusMessage = "Preparing your food 🍲";
+            else if (data.status === "out_for_delivery")
+              statusMessage = "Out for Delivery 🚚";
+            else if (data.status === "delivered")
+              statusMessage = "Delivered 🎉";
+            else if (data.status === "cancelled")
+              statusMessage = "Cancelled ❌";
+
+            orderDetailsDiv.innerHTML = `
+                      <p><strong>Order ID:</strong> ${data.orderId}</p>
+                      <p><strong>Restaurant:</strong> ${data.restaurantName}</p>
+                      <p><strong>Delivery Address:</strong> ${
+                        data.deliveryAddress
+                      }</p>
+                      <p><strong>Placed Time:</strong> ${new Date(
+                        data.placedTime
+                      ).toLocaleString()}</p>
+                      <h4>Items Ordered:</h4>
+                      <ul>${itemsList}</ul>
+                      <p><strong>Total Amount:</strong> ₹${data.totalPrice.toFixed(
+                        2
+                      )}</p>
+                      <p><strong>Status:</strong> ${statusMessage}</p>
+                  `;
+          } else {
+            orderDetailsDiv.innerHTML = `<p style="color: red;">❌ ${
+              data.error || "Could not find order or access denied."
+            }</p>`;
+          }
+        } catch (error) {
+          console.error("Error fetching order details:", error);
+          orderDetailsDiv.innerHTML = `<p style="color: red;">❌ Error fetching order details. Please try again.</p>`;
+        }
+      }
+
+      // Function called by the button click
+      function trackOrder() {
+        const enteredId = orderIdInput.value.trim();
+        fetchAndDisplayOrder(enteredId);
+      }
+
+      // Autofill and fetch if orderId is in URL parameters
+      window.onload = () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const orderIdFromUrl = urlParams.get("orderId");
+
+        if (orderIdFromUrl) {
+          orderIdInput.value = orderIdFromUrl;
+          fetchAndDisplayOrder(orderIdFromUrl); // Automatically fetch details
+        }
+        // Removed reliance on localStorage ('lastOrder')
+      };
+    </script>
+
+    <footer>
+      <p>&copy; 2025 FoodhubXpress. All rights reserved.</p>
+    </footer>
+
+    {# Hamburger Menu Toggle Script - Refined #}
+    <script>
+      const hamburgerButton = document.getElementById("hamburger-button");
+      const navLinks = document.getElementById("nav-link-list");
+      const navElement = document.getElementById("main-nav");
+      const navLinkItems = navLinks ? navLinks.querySelectorAll("a") : [];
+
+      function closeMenu() {
+        if (
+          navLinks &&
+          hamburgerButton &&
+          navLinks.classList.contains("mobile-nav-active")
+        ) {
+          navLinks.classList.remove("mobile-nav-active");
+          hamburgerButton.classList.remove("active");
+          hamburgerButton.setAttribute("aria-expanded", "false");
+        }
+      }
+
+      if (hamburgerButton && navLinks && navElement) {
+        hamburgerButton.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const isActive = navLinks.classList.toggle("mobile-nav-active");
+          hamburgerButton.classList.toggle("active", isActive);
+          hamburgerButton.setAttribute("aria-expanded", isActive);
+        });
+
+        navLinkItems.forEach((link) => {
+          link.addEventListener("click", () => {
+            closeMenu();
+          });
+        });
+
+        document.addEventListener("click", (event) => {
+          if (
+            navLinks.classList.contains("mobile-nav-active") &&
+            !navElement.contains(event.target)
+          ) {
+            closeMenu();
+          }
+        });
+      } else {
+        console.error("Hamburger menu elements not found! (track-order.html)");
+      }
+    </script>
+    {% if current_user.is_authenticated %}
+    <script>
+      // Notification script (copied and adapted from index.html)
+      document.addEventListener("DOMContentLoaded", function () {
+        const mainNav = document.getElementById("main-nav");
+        const hamburgerButton = document.getElementById("hamburger-button");
+
+        if (!mainNav || !hamburgerButton) {
+          console.error(
+            "Main nav or hamburger button not found for notifications (track-order.html)."
+          );
+          return;
+        }
+
+        const notificationBellContainer = document.createElement("div");
+        notificationBellContainer.id = "notification-bell-container";
+
+        const notificationBellLink = document.createElement("a");
+        notificationBellLink.href = "#";
+        notificationBellLink.id = "notification-bell";
+        notificationBellLink.innerHTML = "&#128276;";
+
+        const notificationCount = document.createElement("span");
+        notificationCount.id = "notification-count";
+
+        const notificationDropdown = document.createElement("div");
+        notificationDropdown.id = "notification-dropdown";
+        notificationDropdown.innerHTML =
+          '<p style="text-align:center; margin:0;">Loading notifications...</p>';
+
+        notificationBellLink.appendChild(notificationCount);
+        notificationBellContainer.appendChild(notificationBellLink);
+        notificationBellContainer.appendChild(notificationDropdown);
+
+        // Insert the bell container into mainNav, BEFORE the hamburger button
+        mainNav.insertBefore(notificationBellContainer, hamburgerButton);
+
+        let notificationsData = [];
+        async function fetchNotifications() {
+          try {
+            const response = await fetch(
+              "{{ url_for('api_get_notifications') }}"
+            );
+            if (!response.ok) {
+              console.error(
+                "Failed to fetch notifications (track-order.html):",
+                response.status
+              );
+              notificationDropdown.innerHTML =
+                '<p style="text-align:center; color:red;">Failed to load.</p>';
+              return;
+            }
+            notificationsData = await response.json();
+            renderNotifications(notificationsData);
+          } catch (error) {
+            console.error(
+              "Error fetching notifications (track-order.html):",
+              error
+            );
+            notificationDropdown.innerHTML =
+              '<p style="text-align:center; color:red;">Error loading.</p>';
+          }
+        }
+
+        function renderNotifications(notifications) {
+          notificationDropdown.innerHTML = "";
+          if (notifications.length === 0) {
+            notificationDropdown.innerHTML =
+              '<p style="text-align:center; margin:10px 0;">No new notifications.</p>';
+            notificationCount.style.display = "none";
+            return;
+          }
+          let unreadCount = 0;
+          notifications.forEach((notif) => {
+            if (!notif.is_read) unreadCount++;
+            const notifDiv = document.createElement("div");
+            notifDiv.style.padding = "8px";
+            notifDiv.style.borderBottom = "1px solid #444";
+            notifDiv.style.fontSize = "0.9rem";
+            if (!notif.is_read) notifDiv.style.fontWeight = "bold";
+            let message = notif.message;
+            if (notif.related_order_id) {
+              message += ` <a href="{{ url_for('trackOrder') }}?orderId=${notif.related_order_id}" style="color: #87ceeb; text-decoration:underline;">View Order</a>`;
+            }
+            notifDiv.innerHTML = message;
+            notifDiv.dataset.id = notif.notification_id;
+            notificationDropdown.appendChild(notifDiv);
+          });
+          if (unreadCount > 0) {
+            notificationCount.textContent = unreadCount;
+            notificationCount.style.display = "block";
+          } else {
+            notificationCount.style.display = "none";
+          }
+        }
+
+        async function markRead(ids) {
+          if (!ids || ids.length === 0) return;
+          try {
+            await fetch("{{ url_for('api_mark_notifications_read') }}", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ids: ids }),
+            });
+            fetchNotifications();
+          } catch (error) {
+            console.error(
+              "Error marking notifications as read (track-order.html):",
+              error
+            );
+          }
+        }
+
+        notificationBellLink.addEventListener("click", (e) => {
+          e.preventDefault();
+          const isDropdownVisible =
+            notificationDropdown.style.display === "block";
+          notificationDropdown.style.display = isDropdownVisible
+            ? "none"
+            : "block";
+          if (
+            !isDropdownVisible &&
+            notificationDropdown.style.display === "block" &&
+            notificationsData.length > 0
+          ) {
+            const unreadNotifIds = notificationsData
+              .filter((n) => !n.is_read)
+              .map((n) => n.notification_id);
+            if (unreadNotifIds.length > 0)
+              setTimeout(() => markRead(unreadNotifIds), 2000);
+          }
+        });
+
+        document.addEventListener("click", function (event) {
+          if (!notificationBellContainer.contains(event.target)) {
+            notificationDropdown.style.display = "none";
+          }
+        });
+        fetchNotifications();
+        setInterval(fetchNotifications, 60000);
+      });
+    </script>
+    {% endif %}
+  </body>
+</html>

@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Place Order - FoodhubXpress</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background: linear-gradient(to right, #2d2a5e, #615c5c);
+        color: white;
+        margin: 0;
+        padding: 0;
+      }
+      .container {
+        max-width: 800px;
+        margin: auto;
+        padding: 2rem;
+        background-color: rgba(0, 0, 0, 0.5);
+        margin-top: 2rem;
+        border-radius: 12px;
+      }
+      h2 {
+        text-align: center;
+        color: #ffb6c1;
+      }
+      table {
+        width: 100%;
+        margin-top: 1rem;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 0.5rem;
+        text-align: left;
+        border-bottom: 1px solid #999;
+      }
+      input[type="number"] {
+        width: 50px;
+      }
+      .btn {
+        background-color: #ff6f61;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        margin-top: 1rem;
+        cursor: pointer;
+        border-radius: 5px;
+      }
+      .btn:hover {
+        background-color: #ff4b3f;
+      }
+      label {
+        display: block;
+        margin-top: 1rem;
+        font-weight: bold;
+      }
+      input[type="text"],
+      input[type="tel"] {
+        width: 100%;
+        padding: 8px;
+        margin-top: 5px;
+        border-radius: 5px;
+        border: none;
+      }
+
+      /* Style for disabled fields to improve text visibility */
+      input:disabled,
+      textarea:disabled {
+        color: #cccccc; /* Lighter grey for better visibility */
+        background-color: #2a2a2a; /* Slightly different background */
+        /* Optional: remove default browser opacity */
+        opacity: 1;
+        /* Prevent cursor change on disabled fields */
+        cursor: not-allowed;
+      }
+
+      /* Added from index.html for notification bell */
+      .navbar nav#main-nav {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      #notification-bell-container {
+        position: relative;
+      }
+      #notification-bell {
+        color: #ffb6c1;
+        font-size: 1.5rem;
+        text-decoration: none;
+        padding: 0.5rem;
+        display: inline-block;
+      }
+      #notification-bell:hover {
+        color: #87ceeb;
+      }
+      #notification-count {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        background: red;
+        color: white;
+        border-radius: 50%;
+        padding: 2px 6px;
+        font-size: 0.8rem;
+        display: none;
+      }
+      #notification-dropdown {
+        display: none;
+        position: absolute;
+        right: 0;
+        top: 100%;
+        background-color: #333;
+        color: white;
+        border: 1px solid #555;
+        border-radius: 5px;
+        width: 300px;
+        max-height: 400px;
+        overflowy: auto;
+        z-index: 1000;
+        padding: 10px;
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="navbar">
+      <div class="logo">
+        <img
+          src="{{ url_for('static', filename='fx.jpg') }}"
+          width="350"
+          height="123"
+        />
+      </div>
+      <nav id="main-nav">
+        <button
+          class="hamburger"
+          id="hamburger-button"
+          aria-label="Toggle menu"
+          aria-expanded="false"
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+        <ul class="nav-links" id="nav-link-list">
+          <li><a href="{{ url_for('index') }}">Home</a></li>
+          <li><a href="{{ url_for('menu') }}">Menu</a></li>
+          <li>
+            <a href="{{ url_for('placeOrder') }}" class="active">Order</a>
+          </li>
+          <li><a href="{{ url_for('trackOrder') }}">Track Order</a></li>
+          <li><a href="{{ url_for('review') }}">Review</a></li>
+          {% if current_user.is_authenticated %} {% if current_user.is_admin %}
+          <li><a href="{{ url_for('admin') }}">Admin Dashboard</a></li>
+          {% endif %}
+          <li>
+            <a href="{{ url_for('profile') }}" title="Edit Profile"
+              >Welcome, {{ current_user.name }}</a
+            >
+          </li>
+          <li><a href="{{ url_for('logout') }}">Logout</a></li>
+          {% else %}
+          <li><a href="{{ url_for('login') }}">Login</a></li>
+          <li><a href="{{ url_for('register') }}">Register</a></li>
+          {% endif %}
+        </ul>
+      </nav>
+    </header>
+
+    <div class="container">
+      <h2>Your Order</h2>
+      <div id="orderTable"></div>
+
+      {# Prompt for non-logged-in users #} {% if not
+      current_user.is_authenticated %}
+      <div
+        id="login-prompt"
+        style="
+          background-color: rgba(255, 255, 0, 0.1);
+          border: 1px solid yellow;
+          padding: 10px;
+          border-radius: 5px;
+          margin-top: 1rem;
+          text-align: center;
+        "
+      >
+        <p style="color: yellow; font-weight: bold">
+          Please
+          <a href="{{ url_for('login') }}" style="color: #87ceeb">login</a> or
+          <a href="{{ url_for('register') }}" style="color: #87ceeb"
+            >register</a
+          >
+          to place an order.
+        </p>
+      </div>
+      {% endif %} {# Only show customer details and order button if logged in #}
+      {% if current_user.is_authenticated %}
+      <h3>Customer Details</h3>
+      <label for="name">Name:</label>
+      <input type="text" id="name" required disabled />
+      <label for="address">Address:</label>
+      <input type="text" id="address" required disabled />
+      <label for="phone">Phone:</label>
+      <input type="tel" id="phone" required disabled />
+
+      <p style="font-size: 0.9em; margin-top: 0.5rem">
+        To update your details, please go to your profile page.
+      </p>
+
+      <button
+        class="btn"
+        onclick="placeOrder()"
+        {%
+        if
+        not
+        current_user.is_authenticated
+        %}disabled{%
+        endif
+        %}
+      >
+        Place Order
+      </button>
+
+      <div id="orderSummary" style="margin-top: 2rem"></div>
+      {% endif %}
+    </div>
+
+    <script>
+      let orderItems = JSON.parse(localStorage.getItem("orderItems")) || [];
+
+      // Define user-specific details directly using Jinja, ensuring valid JS output
+      const SCRIPT_IS_AUTHENTICATED = {{ current_user.is_authenticated|tojson }};
+      const SCRIPT_CURRENT_USER_NAME = {{ (current_user.name if current_user.is_authenticated else None)|tojson }};
+      const SCRIPT_CURRENT_USER_ADDRESS = {{ (current_user.address if current_user.is_authenticated else None)|tojson }};
+      const SCRIPT_CURRENT_USER_PHONE = {{ (current_user.phone if current_user.is_authenticated else None)|tojson }};
+
+      function displayOrderTable() {
+        const orderTableDiv = document.getElementById("orderTable");
+        if (orderItems.length === 0) {
+          const menuUrl = '{{ url_for("menu") }}';
+          orderTableDiv.innerHTML = '<p>Your order cart is empty. <a href="' + menuUrl + '">Browse Menus</a></p>';
+          document.querySelector('.btn[onclick="placeOrder()"]').disabled = true; // Disable place order button
+          return;
+        }
+        document.querySelector('.btn[onclick="placeOrder()"]').disabled = false;
+
+        let tableHTML = `
+        <table>
+          <tr>
+            <th>Item</th>
+            <th>Price (₹)</th>
+            <th>Quantity</th>
+            <th>Total (₹)</th>
+            <th>Remove</th>
+          </tr>
+      `;
+
+        let overallTotal = 0;
+        orderItems.forEach((item, index) => {
+          if (!item.quantity) item.quantity = 1;
+          const itemTotal = item.price * item.quantity;
+          overallTotal += itemTotal;
+          tableHTML += `
+          <tr>
+            <td>${item.itemName}</td>
+            <td>${item.price.toFixed(2)}</td>
+            <td><input type="number" value="${item.quantity}" min="1" onchange="updateQuantity(${index}, this.value)" style="width: 60px; padding: 5px;" /></td>
+            <td>${itemTotal.toFixed(2)}</td>
+            <td><button onclick="removeItem(${index})" style="background: transparent; border: none; cursor: pointer; font-size: 1.2em;">❌</button></td>
+          </tr>
+        `;
+        });
+
+        tableHTML += `<tr><td colspan="3" style="text-align: right; font-weight: bold;">Grand Total:</td><td colspan="2" style="font-weight: bold;">₹${overallTotal.toFixed(2)}</td></tr>`;
+        tableHTML += `</table>`;
+        orderTableDiv.innerHTML = tableHTML;
+      }
+
+      function updateQuantity(index, qty) {
+        const quantity = parseInt(qty);
+        if (quantity >= 1) {
+           orderItems[index].quantity = quantity;
+           localStorage.setItem("orderItems", JSON.stringify(orderItems));
+        }
+        // else: keep the old value or set to 1 if it becomes invalid?
+        // For simplicity, just redisplay which will show the last valid stored value if input is invalid
+        displayOrderTable();
+      }
+
+      function removeItem(index) {
+        orderItems.splice(index, 1);
+        localStorage.setItem("orderItems", JSON.stringify(orderItems));
+        displayOrderTable();
+        // Clear summary if cart becomes empty
+        if (orderItems.length === 0) {
+            document.getElementById("orderSummary").innerHTML = "";
+        }
+      }
+
+      // Removed generateOrderId function - ID generated by backend
+
+      async function placeOrder() {
+        const nameInput = document.getElementById("name");
+        const addressInput = document.getElementById("address");
+        const phoneInput = document.getElementById("phone");
+
+        const name = nameInput.value.trim();
+        const address = addressInput.value.trim();
+        const phone = phoneInput.value.trim();
+
+        if (orderItems.length === 0) {
+            alert("Your order cart is empty.");
+            return;
+        }
+
+        if (!name || !address || !phone) {
+          alert("Please fill in all customer details (Name, Address, Phone).");
+          if (!name) nameInput.style.border = "1px solid red"; else nameInput.style.border = "none";
+          if (!address) addressInput.style.border = "1px solid red"; else addressInput.style.border = "none";
+          if (!phone) phoneInput.style.border = "1px solid red"; else phoneInput.style.border = "none";
+          return;
+        }
+        nameInput.style.border = "none";
+        addressInput.style.border = "none";
+        phoneInput.style.border = "none";
+
+        // Prepare data for API
+        // Note: name, address, and phone are pre-filled from current_user if available,
+        // and these fields are disabled, so we can trust their values.
+        const orderData = {
+            customerInfo: { name, address, phone },
+            items: orderItems.map(item => ({ menu_id: item.menuId, quantity: item.quantity })),
+            restaurantId: orderItems[0].restaurantId // Assuming all items are from the same restaurant
+        };
+
+        const orderSummaryDiv = document.getElementById("orderSummary");
+        orderSummaryDiv.innerHTML = `<p>Initiating your order...</p>`;
+        document.querySelector('.btn[onclick="placeOrder()"]').disabled = true;
+
+        try {
+            const response = await fetch("{{ url_for('api_place_order_submission') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(orderData)
+            });
+
+            const result = await response.json();
+
+            if (response.ok && result.redirectUrl) {
+                // Clear the cart from local storage as order is initiated
+                localStorage.removeItem("orderItems");
+                orderItems = [];
+                // Redirect to payment selection page
+                window.location.href = result.redirectUrl;
+            } else {
+                 orderSummaryDiv.innerHTML = `<p style="color: red;">❌ Error initiating order: ${result.error || 'Unknown error'}</p>`;
+                 document.querySelector('.btn[onclick="placeOrder()"]').disabled = false;
+            }
+        } catch (error) {
+            console.error('Error initiating order:', error);
+            orderSummaryDiv.innerHTML = `<p style="color: red;">❌ Failed to initiate order. Please check your connection and try again.</p>`;
+            document.querySelector('.btn[onclick="placeOrder()"]').disabled = false;
+        }
+      }
+
+      function goToTrackOrder(orderId) {
+          // Pass the orderId to the track order page, e.g., via query parameter or localStorage
+           window.location.href = `{{ url_for('trackOrder') }}?orderId=${orderId}`;
+           // Alternatively, use localStorage if query params are tricky
+           // localStorage.setItem('trackOrderId', orderId);
+           // window.location.href = "{{ url_for('trackOrder') }}";
+      }
+
+      // Pre-fill user details if logged in and available
+      document.addEventListener('DOMContentLoaded', () => {
+          // Use the pre-defined script-level constants
+          if (SCRIPT_IS_AUTHENTICATED) {
+              if (SCRIPT_CURRENT_USER_NAME !== null) {
+                  document.getElementById('name').value = SCRIPT_CURRENT_USER_NAME;
+              }
+              // Note: input.value = null is fine and typically clears the field or shows 'null'
+              // Depending on browser, explicitly setting to '' for null might be preferred if 'null' string appears.
+              document.getElementById('address').value = SCRIPT_CURRENT_USER_ADDRESS !== null ? SCRIPT_CURRENT_USER_ADDRESS : '';
+              document.getElementById('phone').value = SCRIPT_CURRENT_USER_PHONE !== null ? SCRIPT_CURRENT_USER_PHONE : '';
+          }
+          // If not authenticated, the fields (name, address, phone) remain as defined in HTML:
+          // they are disabled and will be empty.
+
+          displayOrderTable(); // Initial display
+      });
+    </script>
+    <footer>
+      <p>&copy; 2025 FoodhubXpress. All rights reserved.</p>
+    </footer>
+
+    {# Hamburger Menu Toggle Script - Refined #}
+    <script>
+      const hamburgerButton = document.getElementById("hamburger-button");
+      const navLinks = document.getElementById("nav-link-list");
+      const navElement = document.getElementById("main-nav");
+      const navLinkItems = navLinks ? navLinks.querySelectorAll("a") : [];
+
+      function closeMenu() {
+        if (
+          navLinks &&
+          hamburgerButton &&
+          navLinks.classList.contains("mobile-nav-active")
+        ) {
+          navLinks.classList.remove("mobile-nav-active");
+          hamburgerButton.classList.remove("active");
+          hamburgerButton.setAttribute("aria-expanded", "false");
+        }
+      }
+
+      if (hamburgerButton && navLinks && navElement) {
+        hamburgerButton.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const isActive = navLinks.classList.toggle("mobile-nav-active");
+          hamburgerButton.classList.toggle("active", isActive);
+          hamburgerButton.setAttribute("aria-expanded", isActive);
+        });
+
+        navLinkItems.forEach((link) => {
+          link.addEventListener("click", () => {
+            closeMenu();
+          });
+        });
+
+        document.addEventListener("click", (event) => {
+          if (
+            navLinks.classList.contains("mobile-nav-active") &&
+            !navElement.contains(event.target)
+          ) {
+            closeMenu();
+          }
+        });
+      } else {
+        console.error("Hamburger menu elements not found! (place-order.html)");
+      }
+    </script>
+    {% if current_user.is_authenticated %}
+    <script>
+      // Notification script (copied and adapted from index.html)
+      document.addEventListener("DOMContentLoaded", function () {
+        const mainNav = document.getElementById("main-nav");
+        const hamburgerButton = document.getElementById("hamburger-button");
+
+        if (!mainNav || !hamburgerButton) {
+          console.error(
+            "Main nav or hamburger button not found for notifications (place-order.html)."
+          );
+          return;
+        }
+
+        const notificationBellContainer = document.createElement("div");
+        notificationBellContainer.id = "notification-bell-container";
+
+        const notificationBellLink = document.createElement("a");
+        notificationBellLink.href = "#";
+        notificationBellLink.id = "notification-bell";
+        notificationBellLink.innerHTML = "&#128276;";
+
+        const notificationCount = document.createElement("span");
+        notificationCount.id = "notification-count";
+
+        const notificationDropdown = document.createElement("div");
+        notificationDropdown.id = "notification-dropdown";
+        notificationDropdown.innerHTML =
+          '<p style="text-align:center; margin:0;">Loading notifications...</p>';
+
+        notificationBellLink.appendChild(notificationCount);
+        notificationBellContainer.appendChild(notificationBellLink);
+        notificationBellContainer.appendChild(notificationDropdown);
+
+        // Insert the bell container into mainNav, BEFORE the hamburger button
+        mainNav.insertBefore(notificationBellContainer, hamburgerButton);
+
+        let notificationsData = [];
+        async function fetchNotifications() {
+          try {
+            const response = await fetch(
+              "{{ url_for('api_get_notifications') }}"
+            );
+            if (!response.ok) {
+              console.error(
+                "Failed to fetch notifications (place-order.html):",
+                response.status
+              );
+              notificationDropdown.innerHTML =
+                '<p style="text-align:center; color:red;">Failed to load.</p>';
+              return;
+            }
+            notificationsData = await response.json();
+            renderNotifications(notificationsData);
+          } catch (error) {
+            console.error(
+              "Error fetching notifications (place-order.html):",
+              error
+            );
+            notificationDropdown.innerHTML =
+              '<p style="text-align:center; color:red;">Error loading.</p>';
+          }
+        }
+
+        function renderNotifications(notifications) {
+          notificationDropdown.innerHTML = "";
+          if (notifications.length === 0) {
+            notificationDropdown.innerHTML =
+              '<p style="text-align:center; margin:10px 0;">No new notifications.</p>';
+            notificationCount.style.display = "none";
+            return;
+          }
+          let unreadCount = 0;
+          notifications.forEach((notif) => {
+            if (!notif.is_read) unreadCount++;
+            const notifDiv = document.createElement("div");
+            notifDiv.style.padding = "8px";
+            notifDiv.style.borderBottom = "1px solid #444";
+            notifDiv.style.fontSize = "0.9rem";
+            if (!notif.is_read) notifDiv.style.fontWeight = "bold";
+            let message = notif.message;
+            if (notif.related_order_id) {
+              message += ` <a href="{{ url_for('trackOrder') }}?orderId=${notif.related_order_id}" style="color: #87ceeb; text-decoration:underline;">View Order</a>`;
+            }
+            notifDiv.innerHTML = message;
+            notifDiv.dataset.id = notif.notification_id;
+            notificationDropdown.appendChild(notifDiv);
+          });
+          if (unreadCount > 0) {
+            notificationCount.textContent = unreadCount;
+            notificationCount.style.display = "block";
+          } else {
+            notificationCount.style.display = "none";
+          }
+        }
+
+        async function markRead(ids) {
+          if (!ids || ids.length === 0) return;
+          try {
+            await fetch("{{ url_for('api_mark_notifications_read') }}", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ids: ids }),
+            });
+            fetchNotifications();
+          } catch (error) {
+            console.error(
+              "Error marking notifications as read (place-order.html):",
+              error
+            );
+          }
+        }
+
+        notificationBellLink.addEventListener("click", (e) => {
+          e.preventDefault();
+          const isDropdownVisible =
+            notificationDropdown.style.display === "block";
+          notificationDropdown.style.display = isDropdownVisible
+            ? "none"
+            : "block";
+          if (
+            !isDropdownVisible &&
+            notificationDropdown.style.display === "block" &&
+            notificationsData.length > 0
+          ) {
+            const unreadNotifIds = notificationsData
+              .filter((n) => !n.is_read)
+              .map((n) => n.notification_id);
+            if (unreadNotifIds.length > 0)
+              setTimeout(() => markRead(unreadNotifIds), 2000);
+          }
+        });
+
+        document.addEventListener("click", function (event) {
+          if (!notificationBellContainer.contains(event.target)) {
+            notificationDropdown.style.display = "none";
+          }
+        });
+        fetchNotifications();
+        setInterval(fetchNotifications, 60000);
+      });
+    </script>
+    {% endif %}
+  </body>
+</html>
